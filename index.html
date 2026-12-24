@@ -24,6 +24,8 @@ button{min-height:48px;min-width:48px}
 .item{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;margin-bottom:8px;overflow-wrap:anywhere}
 .item small{display:block;color:var(--mute);font-size:14px}
 .item b{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.wrap{display:flex;gap:8px;margin-bottom:8px}.wrap .item{margin:0;flex:1;min-width:0}
+.ok{width:92px;font-size:15px;color:var(--acc);border-color:var(--acc)}.ok[aria-pressed=true]{background:var(--acc);color:var(--on)}
 .done{opacity:.6}.done .name{text-decoration:line-through}
 p{color:var(--mute);text-align:center;padding:24px 0}
 .row{display:flex;gap:8px;margin-top:8px}.row>*{flex:1;text-align:center}
@@ -75,11 +77,17 @@ function render(){
   $('list').replaceChildren(...items().map((x,i)=>{
     const r=x.t-x.p,b=el('button','','item'+(r===0?' done':'')),a=el('span',''),v=el('b',kc(r));
     a.append(el('span',x.n,'name'),el('small',x.d),el('small','Celkem '+kc(x.t)+', zaplaceno '+kc(x.p)));
-    b.append(a,v);b.onclick=()=>open(i);return b}));
+    b.append(a,v);b.onclick=()=>open(i);
+    const ok=el('button',r===0?'✓ Hotovo':'Hotovo','ok');ok.setAttribute('aria-pressed',r===0);ok.onclick=()=>toggle(i);
+    const w=el('div','','wrap');w.append(b,ok);return w}));
   if(!items().length)$('list').append(el('p','V tomto měsíci zatím nic není. Přidejte první položku.'));
   $('copy').hidden=!!items().length||!prevItems().length;
   $('total').textContent=kc(items().reduce((s,x)=>s+x.t-x.p,0));
 }
+// hotovo: doplatí celou částku, další klepnutí vrátí původní stav
+function toggle(i){const x=items()[i];
+  if(x.p<x.t){x.prev=x.p;x.p=x.t}else{x.p=x.prev<x.t?x.prev:0;delete x.prev}
+  save()}
 function rest(){const r=parse(f.t.value)-parse(f.p.value);$('rest').textContent=isNaN(r)?'–':kc(r)}
 function open(i){edit=i;$('form').reset();const x=items()[i];
   if(x){f.n.value=x.n;f.d.value=x.d;f.t.value=str(x.t);f.p.value=str(x.p)}
@@ -96,7 +104,7 @@ $('add').onclick=()=>open(null);
 $('cancel').onclick=()=>$('dlg').close();
 $('full').onclick=()=>{f.p.value=f.t.value;rest()};
 $('del').onclick=()=>{if(confirm('Opravdu smazat tuto položku?')){data[key(cur)].splice(edit,1);$('dlg').close();save()}};
-$('copy').onclick=()=>{data[key(cur)]=prevItems().map(x=>({...x,p:0}));save()};
+$('copy').onclick=()=>{data[key(cur)]=prevItems().map(({n,d,t})=>({n,d,t,p:0}));save()};
 $('prev').onclick=()=>{cur.setMonth(cur.getMonth()-1);render()};
 $('next').onclick=()=>{cur.setMonth(cur.getMonth()+1);render()};
 $('exp').onclick=async()=>{
